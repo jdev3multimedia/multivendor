@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 720 420" fill="none">
+  <defs>
+    <linearGradient id="mapBg" x1="175" y1="74" x2="520" y2="330" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F5FBF7"/>
+      <stop offset="1" stop-color="#E8F6EC"/>
+    </linearGradient>
+    <linearGradient id="zoneFill" x1="250" y1="145" x2="454" y2="288" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B9EBC8" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#DDF5E4" stop-opacity=".58"/>
+    </linearGradient>
+    <filter id="shadow" x="70" y="34" width="590" height="350" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feFlood flood-opacity="0" result="BackgroundImageFix"/>
+      <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+      <feOffset dy="12"/>
+      <feGaussianBlur stdDeviation="14"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 .12 0 0 0 0 .28 0 0 0 0 .18 0 0 0 .10 0"/>
+      <feBlend in2="BackgroundImageFix" result="effect1_dropShadow"/>
+      <feBlend in="SourceGraphic" in2="effect1_dropShadow" result="shape"/>
+    </filter>
+  </defs>
+
+  <!-- soft backdrop -->
+  <circle cx="360" cy="202" r="166" fill="#F1FAF4"/>
+  <circle cx="360" cy="202" r="138" fill="#F8FCF9"/>
+
+  <!-- floating map sheet -->
+  <g filter="url(#shadow)">
+    <path d="M161 92C161 77.64 172.64 66 187 66H503C517.36 66 529 77.64 529 92V295C529 309.36 517.36 321 503 321H187C172.64 321 161 309.36 161 295V92Z" fill="white"/>
+    <path d="M181 100C181 91.16 188.16 84 197 84H493C501.84 84 509 91.16 509 100V287C509 295.84 501.84 303 493 303H197C188.16 303 181 295.84 181 287V100Z" fill="url(#mapBg)"/>
+
+    <!-- pale map blocks -->
+    <path d="M181 143L245 84H309L269 139L226 181L181 174V143Z" fill="#E3F4E8"/>
+    <path d="M402 84H493C501.84 84 509 91.16 509 100V151L461 166L418 135L402 84Z" fill="#DDF2E4"/>
+    <path d="M181 246L230 222L274 248L251 303H197C188.16 303 181 295.84 181 287V246Z" fill="#DFF3E5"/>
+    <path d="M415 246L470 216L509 232V287C509 295.84 501.84 303 493 303H430L415 246Z" fill="#E4F5E9"/>
+
+    <!-- map roads -->
+    <g stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity=".95">
+      <path d="M193 124L280 178L346 119L493 190"/>
+      <path d="M194 265L280 214L348 281L493 230"/>
+      <path d="M246 87L267 151L244 215L282 300"/>
+      <path d="M382 86L359 150L397 206L371 301"/>
+      <path d="M470 90L431 147L456 207L430 300"/>
+    </g>
+    <g stroke="#D5E9DB" stroke-width="2" stroke-linecap="round">
+      <path d="M193 124L280 178L346 119L493 190"/>
+      <path d="M194 265L280 214L348 281L493 230"/>
+      <path d="M246 87L267 151L244 215L282 300"/>
+      <path d="M382 86L359 150L397 206L371 301"/>
+      <path d="M470 90L431 147L456 207L430 300"/>
+    </g>
+
+    <!-- delivery zone polygon -->
+    <path d="M251 149L320 119L391 136L452 174L438 235L373 278L294 255L232 207L251 149Z" fill="url(#zoneFill)" stroke="#20A447" stroke-width="4" stroke-linejoin="round"/>
+    <g fill="white" stroke="#20A447" stroke-width="3">
+      <circle cx="251" cy="149" r="7"/>
+      <circle cx="320" cy="119" r="7"/>
+      <circle cx="391" cy="136" r="7"/>
+      <circle cx="452" cy="174" r="7"/>
+      <circle cx="438" cy="235" r="7"/>
+      <circle cx="373" cy="278" r="7"/>
+      <circle cx="294" cy="255" r="7"/>
+      <circle cx="232" cy="207" r="7"/>
+    </g>
+
+    <!-- location pin -->
+    <path d="M344 163C327.98 163 315 175.98 315 192C315 214.1 344 244 344 244C344 244 373 214.1 373 192C373 175.98 360.02 163 344 163Z" fill="#169B43"/>
+    <circle cx="344" cy="191" r="10" fill="white"/>
+  </g>
+
+  <!-- floating zone summary card -->
+  <g filter="url(#shadow)">
+    <rect x="448" y="224" width="150" height="112" rx="18" fill="white"/>
+    <circle cx="476" cy="254" r="10" fill="#E8F7EC"/>
+    <path d="M476 247C472.69 247 470 249.69 470 253C470 257.14 476 263 476 263C476 263 482 257.14 482 253C482 249.69 479.31 247 476 247Z" fill="#169B43"/>
+    <path d="M492 251H565" stroke="#DDE8E0" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="476" cy="284" r="7" fill="#28B454"/>
+    <path d="M492 284H565" stroke="#E5EEE8" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="476" cy="311" r="7" fill="#8BD69F"/>
+    <path d="M492 311H548" stroke="#E5EEE8" stroke-width="8" stroke-linecap="round"/>
+  </g>
+
+  <!-- subtle spark accents -->
+  <path d="M548 91L554 76M570 105L584 95M542 119L528 117" stroke="#36B85C" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="143" cy="284" r="5" fill="#A8E3B8"/>
+  <circle cx="574" cy="184" r="4" fill="#A8E3B8"/>
+</svg>

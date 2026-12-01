@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+vendor/
+node_modules/
+.next/
+dist/
+build/
+coverage/
+storage/*.key
+storage/logs/*
+bootstrap/cache/*
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json

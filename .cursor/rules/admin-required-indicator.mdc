@@ -1,0 +1,10 @@
+---
+description: Required field markers in the admin panel are always red
+alwaysApply: true
+---
+
+# Admin required indicator
+
+On every admin form, the required marker (the “Required” text Astryx shows beside a label, or a required asterisk) is red: `#d92d20`.
+
+When adding a required field on a new admin page, include that page’s root in the shared `label > span` rule in `apps/backend/public/admin.css` and bump the `admin.css` cache query in `panels/layout.blade.php`.
