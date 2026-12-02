@@ -235,7 +235,7 @@ function paintZones(map: GoogleMap, zones: ZoneRow[], selected: string) {
             map,
             clickable: false,
             icon: { path: google.maps.SymbolPath.CIRCLE, scale: 0 },
-            label: { text: zone.name, color: '#202223', fontSize: '13px', fontWeight: '650' },
+            label: { text: zone.isDefault ? `${zone.name} · Default` : zone.name, color: '#202223', fontSize: '13px', fontWeight: '650' },
         }))
     })
     map.__vendoraShapes = shapes
@@ -519,7 +519,10 @@ function ZoneList({ data }: { data: ZonesPayload }) {
             renderCell: (row) => (
                 <button type="button" className={`zone-pick${row.id === selected ? ' is-on' : ''}${row.status === 'active' ? '' : ' is-off'}`} onClick={() => setSelected(row.id)}>
                     <VStack gap={0}>
-                        <Text weight="medium" color={row.status === 'active' ? undefined : 'secondary'}>{row.name}</Text>
+                        <HStack gap={2} vAlign="center">
+                            <Text weight="medium" color={row.status === 'active' ? undefined : 'secondary'}>{row.name}</Text>
+                            {row.isDefault ? <Badge variant="info" label="Default" /> : null}
+                        </HStack>
                         <Text type="supporting" color="secondary">{row.area}</Text>
                     </VStack>
                 </button>

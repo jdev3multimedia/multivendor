@@ -24,6 +24,7 @@ use App\Domain\Tenants\Models\Tenant;
 use App\Domain\Subscriptions\Models\TenantSubscription;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use RuntimeException;
 
 class CommerceController extends Controller
@@ -185,7 +186,11 @@ class CommerceController extends Controller
             abort(403);
         }
         $data = $this->packageInput($request);
-        SubscriptionPlan::query()->create($data + ['currency_code' => 'INR']);
+        $currency = strtoupper((string) $request->input('currency_code', 'INR'));
+        if (! preg_match('/^[A-Z]{3}$/', $currency)) {
+            $currency = 'INR';
+        }
+        SubscriptionPlan::query()->create($data + ['currency_code' => $currency]);
 
         return redirect()->route('admin.page', 'plans');
     }
@@ -210,6 +215,19 @@ class CommerceController extends Controller
         return redirect()->route('admin.page', 'plans');
     }
 
+    public function destroyPlan(Request $request, SubscriptionPlan $plan): RedirectResponse
+    {
+        if (! $request->user()->is_platform_admin) {
+            abort(403);
+        }
+        if ($plan->subscriptions()->exists()) {
+            return redirect()->route('admin.page', 'plans')->with('error', 'This package still has subscribers.');
+        }
+        $plan->delete();
+
+        return redirect()->route('admin.page', 'plans');
+    }
+
     public function updateSubscriptionSetting(Request $request): RedirectResponse
     {
         if (! $request->user()->is_platform_admin) {
@@ -224,6 +242,55 @@ class CommerceController extends Controller
             $settings->update([
                 'trial_enabled' => $request->boolean('trial_enabled'),
                 'trial_days' => $data['trial_days'],
+            ]);
+        } elseif ($section === 'reset') {
+            $settings->update([
+                'trial_enabled' => false,
+                'trial_days' => 14,
+                'reminder_enabled' => true,
+                'remind_7' => true,
+                'remind_3' => true,
+                'remind_1' => false,
+                'warning_days' => 7,
+                'auto_renew' => false,
+                'renewal_reminder_enabled' => true,
+                'renewal_reminder_days' => 7,
+                'cancellation_allowed' => true,
+                'cancellation_policy' => null,
+                'grace_enabled' => false,
+                'grace_days' => 3,
+                'allow_upgrade' => false,
+                'allow_downgrade' => false,
+            ]);
+        } elseif ($section === 'package') {
+            $data = $request->validate([
+                'trial_days' => ['required', 'integer', 'min:1', 'max:3650'],
+                'renewal_reminder_days' => ['required', 'integer', 'min:1', 'max:365'],
+                'grace_days' => ['required', 'integer', 'min:1', 'max:365'],
+                'cancellation_policy' => ['nullable', 'string', 'max:500'],
+            ]);
+            $reminders = array_values(array_filter([
+                $request->boolean('remind_7') ? 7 : null,
+                $request->boolean('remind_3') ? 3 : null,
+                $request->boolean('remind_1') ? 1 : null,
+            ]));
+            $settings->update([
+                'trial_enabled' => $request->boolean('trial_enabled'),
+                'trial_days' => $data['trial_days'],
+                'reminder_enabled' => $request->boolean('reminder_enabled'),
+                'remind_7' => $request->boolean('remind_7'),
+                'remind_3' => $request->boolean('remind_3'),
+                'remind_1' => $request->boolean('remind_1'),
+                'warning_days' => $reminders === [] ? $settings->warning_days : max($reminders),
+                'auto_renew' => $request->boolean('auto_renew'),
+                'renewal_reminder_enabled' => $request->boolean('renewal_reminder_enabled'),
+                'renewal_reminder_days' => $data['renewal_reminder_days'],
+                'cancellation_allowed' => $request->boolean('cancellation_allowed'),
+                'cancellation_policy' => $data['cancellation_policy'] ?? null,
+                'grace_enabled' => $request->boolean('grace_enabled'),
+                'grace_days' => $data['grace_days'],
+                'allow_upgrade' => $request->boolean('allow_upgrade'),
+                'allow_downgrade' => $request->boolean('allow_downgrade'),
             ]);
         } elseif ($section === 'warning') {
             $data = $request->validate([
@@ -242,23 +309,76 @@ class CommerceController extends Controller
     }
 
     /**
-     * @return array{name: string, price_minor: int, duration_days: int, is_active: bool}
+     * @return array<string, mixed>
      */
     private function packageInput(Request $request): array
     {
+        $pricing = $request->input('pricing_type') === 'commission' ? 'commission' : 'fixed';
+        foreach (['description', 'max_vendors', 'max_products', 'max_orders', 'max_items', 'commission_percent'] as $field) {
+            if ($request->input($field) === '') {
+                $request->merge([$field => null]);
+            }
+        }
+        if ($pricing === 'commission') {
+            $request->merge(['price' => '0']);
+        }
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
-            'price' => ['required', 'regex:/^\d+(\.\d{1,2})?$/'],
-            'duration_days' => ['required', 'integer', 'min:1', 'max:3650'],
-            'is_active' => ['nullable', 'boolean'],
+            'description' => ['nullable', 'string', 'max:160'],
+            'price' => [$pricing === 'fixed' ? 'required' : 'nullable', 'regex:/^\d+(\.\d{1,2})?$/'],
+            'commission_percent' => [$pricing === 'commission' ? 'required' : 'nullable', 'regex:/^\d+(\.\d{1,2})?$/', 'numeric', 'max:100'],
+            'billing_cycle' => ['nullable', Rule::in(['monthly', 'yearly', 'custom'])],
+            'duration_days' => [$pricing === 'fixed' ? 'required' : 'nullable', 'integer', 'min:1', 'max:3650'],
+            'max_vendors' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'max_products' => ['nullable', 'integer', 'min:0', 'max:10000000'],
+            'max_orders' => ['nullable', 'integer', 'min:1', 'max:10000000'],
+            'max_items' => ['nullable', 'integer', 'min:1', 'max:10000000'],
+            'features' => ['nullable', 'array', 'max:30'],
+            'features.*' => ['nullable', 'string', 'max:80'],
         ]);
-        $price = (string) $data['price'];
+        if ($pricing === 'commission') {
+            $cycle = 'open';
+            $days = 0;
+        } else {
+            $days = (int) $data['duration_days'];
+            $cycle = 'custom';
+        }
+        $price = (string) ($data['price'] ?? '0');
         $minor = str_contains($price, '.') ? \App\Support\Money::toMinor($price) : ((int) $price) * 100;
+        $commission = null;
+        if ($pricing === 'commission') {
+            $commission = \App\Support\Money::toMinor((string) $data['commission_percent']);
+            if ($commission > 10000) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'commission_percent' => 'Enter a percent up to 100.',
+                ]);
+            }
+            $minor = 0;
+        }
+        $features = array_values(array_unique(array_filter(array_map(
+            fn ($item) => trim((string) $item),
+            $data['features'] ?? []
+        ))));
 
         return [
             'name' => $data['name'],
+            'description' => $data['description'] ?? null,
             'price_minor' => $minor,
-            'duration_days' => $data['duration_days'],
+            'pricing_type' => $pricing,
+            'commission_percent' => $commission,
+            'duration_days' => $days,
+            'billing_cycle' => $cycle,
+            'max_vendors' => $data['max_vendors'] ?? null,
+            'max_products' => $data['max_products'] ?? null,
+            'max_orders' => $data['max_orders'] ?? null,
+            'max_items' => $data['max_items'] ?? null,
+            'featured_marketplace' => in_array('Featured marketplace', $features, true),
+            'priority_support' => in_array('Priority support', $features, true),
+            'custom_domain' => in_array('Custom domain', $features, true),
+            'api_access' => in_array('API access', $features, true),
+            'feature_items' => $features,
+            'self_delivery' => $request->boolean('self_delivery'),
+            'pos_enabled' => $request->boolean('pos_enabled'),
             'is_active' => $request->boolean('is_active'),
         ];
     }
@@ -275,7 +395,7 @@ class CommerceController extends Controller
             'tenant_id' => $tenant->id,
             'subscription_plan_id' => $plan->id,
             'status' => 'active',
-            'ends_at' => now()->addDays($plan->duration_days),
+            'ends_at' => $plan->pricing_type === 'commission' ? null : now()->addDays($plan->duration_days),
         ]);
 
         return back();

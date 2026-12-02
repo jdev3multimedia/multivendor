@@ -54,6 +54,9 @@ Route::middleware(['auth', 'panel.role:admin', 'panel.context:admin'])->prefix('
     Route::post('/taxes/{taxTemplate}', [TaxController::class, 'destroy'])->name('taxes.destroy');
     Route::post('/taxes/{taxTemplate}/update', [TaxController::class, 'update'])->name('taxes.update');
     Route::post('/taxes/{taxTemplate}/status', [TaxController::class, 'status'])->name('taxes.status');
+    Route::post('/currencies', [TaxController::class, 'storeCurrency'])->name('currencies.store');
+    Route::post('/currencies/{currency}/update', [TaxController::class, 'updateCurrency'])->name('currencies.update');
+    Route::post('/currencies/{currency}/status', [TaxController::class, 'currencyStatus'])->name('currencies.status');
     Route::post('/staff', [OperationsController::class, 'storeStaff'])->name('staff.store');
     Route::post('/products', [OperationsController::class, 'storeProduct'])->name('products.store');
     Route::post('/products/{product}/approve', [OperationsController::class, 'approveProduct'])->name('products.approve');
@@ -70,6 +73,7 @@ Route::middleware(['auth', 'panel.role:admin', 'panel.context:admin'])->prefix('
     Route::post('/riders', [CommerceController::class, 'storeRider'])->name('riders.store');
     Route::post('/plans/{plan}/update', [CommerceController::class, 'updatePlan'])->name('plans.update');
     Route::post('/plans/{plan}/status', [CommerceController::class, 'planStatus'])->name('plans.status');
+    Route::post('/plans/{plan}/delete', [CommerceController::class, 'destroyPlan'])->name('plans.delete');
     Route::post('/subscription-settings', [CommerceController::class, 'updateSubscriptionSetting'])->name('subscription-settings.update');
     Route::post('/assignments', [CommerceController::class, 'assignRider'])->name('assignments.store');
     Route::post('/tickets/{ticket}/close', [CommerceController::class, 'closeTicket'])->name('tickets.close');

@@ -25,7 +25,7 @@ button, input, select { font: inherit; color: inherit; }
 .main:has(#settings-app), .main:has(#third-party-app), .main:has(#modules-app), .main:has(#zones-app) { display: flex; flex-direction: column; flex: 1; min-height: 0; height: auto; padding: 0; overflow: hidden; }
 #settings-app, #third-party-app, #modules-app, #zones-app { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #settings-app > div, #third-party-app > div, #modules-app > div, #zones-app > div { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-#modules-app .module-toolbar, #zones-app .module-toolbar { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+#modules-app .module-toolbar, #zones-app .module-toolbar, #plans-app .module-toolbar, #subscriber-list-app .module-toolbar, #package-transactions-app .module-toolbar { padding: 12px 16px; border-bottom: 1px solid var(--border); }
 #modules-app .module-row-open { padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; text-align: left; font: inherit; }
 #modules-app .module-split { flex: 1; min-height: 0; display: flex; align-items: stretch; }
 #modules-app .module-split > .module-frame { flex: 1; min-width: 0; }
@@ -41,14 +41,82 @@ button, input, select { font: inherit; color: inherit; }
 #zones-app .module-frame .astryx-layout-content,
 #zones-app .zone-editor .astryx-layout-header,
 #zones-app .zone-editor .astryx-layout-content,
-#zones-app .zone-editor .astryx-layout-footer { box-sizing: border-box; width: min(1440px, 100%); margin-inline: auto; }
+#zones-app .zone-editor .astryx-layout-footer,
+#tax-app .module-frame .astryx-layout-header,
+#tax-app .module-frame .astryx-layout-content,
+#plans-app .module-frame .astryx-layout-content,
+#subscribers-app .module-frame .astryx-layout-content,
+#subscriber-list-app .module-frame .astryx-layout-content,
+#package-transactions-app .module-frame .astryx-layout-content,
+#package-settings-app .module-frame .astryx-layout-content { box-sizing: border-box; width: min(1440px, 100%); margin-inline: auto; }
+#package-transactions-app .overview-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+#package-settings-app .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+#package-settings-app .settings-mark { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 36px; border: 1px solid var(--border); border-radius: 8px; }
+#package-settings-app .settings-suffix { white-space: nowrap; color: var(--muted); font-size: 13px; }
+@media (max-width: 860px) {
+    #package-transactions-app .overview-stats { grid-template-columns: 1fr 1fr; }
+    #package-settings-app .settings-grid { grid-template-columns: 1fr; }
+}
+#subscribers-app .overview-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+#subscribers-app .overview-main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); gap: 16px; align-items: start; }
+.package-page { box-sizing: border-box; width: min(1440px, 100%); margin-inline: auto; }
+.package-page .package-search { margin: 0 0 16px; }
+.package-page .package-search input { height: 36px; min-width: 240px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+html[data-theme="dark"] .package-page .package-search input { background: #141414; color: #f4f4f5; }
+.package-page table { width: 100%; border-collapse: collapse; }
+.package-page th, .package-page td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); font-size: 0.875rem; }
+.package-page th { font-size: 0.75rem; font-weight: 500; color: #6d7175; }
+html[data-theme="dark"] .package-page th { color: #a1a1aa; }
+#subscribers-app .overview-plan { display: flex; flex-direction: column; gap: 2px; }
+#subscribers-app .overview-table { width: 100%; border-collapse: collapse; }
+#subscribers-app .overview-table th { text-align: left; font-size: 0.75rem; font-weight: 500; color: #6d7175; padding: 8px; }
+#subscribers-app .overview-table td { padding: 10px 8px; border-top: 1px solid var(--border); vertical-align: middle; font-size: 0.875rem; }
+#subscribers-app .overview-action { display: flex; gap: 12px; align-items: center; padding: 10px; border: 1px solid var(--border); border-radius: 12px; text-decoration: none; color: inherit; }
+#subscribers-app .overview-action small { display: block; color: #6d7175; font-size: 0.75rem; }
+html[data-theme="dark"] #subscribers-app .overview-table th,
+html[data-theme="dark"] #subscribers-app .overview-action small { color: #a1a1aa; }
+@media (max-width: 860px) {
+    #subscribers-app .overview-stats { grid-template-columns: 1fr 1fr; }
+    #subscribers-app .overview-main { grid-template-columns: 1fr; }
+}
+#plans-app .package-form, #plans-app .package-price { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+#plans-app .package-limits { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#plans-app .package-limit { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+#plans-app .package-limit label, #plans-app .package-pricing label { white-space: nowrap; }
+#plans-app .package-pricing label > span:not(:has(span)), #plans-app .package-limit label > span:not(:has(span)), #plans-app .package-options label > span:not(:has(span)) { color: inherit; }
+#plans-app .package-select { display: flex; flex-direction: column; gap: 4px; font-size: 0.875rem; font-weight: 500; }
+#plans-app .package-select select { height: 36px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: #141414; padding: 0 10px; }
+html[data-theme="dark"] #plans-app .package-select select { background: #141414; color: #f4f4f5; border-color: #3f3f46; }
+#plans-app .package-checks { display: grid; gap: 10px; }
+#plans-app .package-check { display: flex; gap: 8px; align-items: center; font-weight: 500; }
+@media (max-width: 860px) { #plans-app .package-form, #plans-app .package-price, #plans-app .package-limits { grid-template-columns: 1fr; } }
+#tax-app .tax-setup { max-width: 1100px; }
+#tax-app .tax-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+#tax-app .tax-price { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; padding: 0; border: 0; }
+#tax-app .tax-price label { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: 12px; font-weight: 500; }
+#tax-app .tax-price label > span { color: inherit; }
+#tax-app .tax-price p { margin: 4px 0 0; color: #6d7175; font-size: 0.75rem; font-weight: 400; }
+#tax-app .tax-row { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(240px, 1fr); gap: 24px; align-items: start; }
+#tax-app .tax-note { margin: 8px 0 0; padding: 8px 12px; border-radius: 8px; background: #eef6ff; color: #2458b5; font-size: 0.75rem; }
+@media (max-width: 860px) { #tax-app .tax-price, #tax-app .tax-row { grid-template-columns: 1fr; } }
+#tax-app .tax-choice { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+#tax-app .tax-choice legend { margin-bottom: 4px; font-size: 0.875rem; font-weight: 500; }
+#tax-app .tax-choice label { display: flex; gap: 8px; align-items: center; margin: 0; font-weight: 500; }
+#tax-app .tax-choice p { margin: 0 0 8px 24px; color: #6d7175; font-size: 0.75rem; }
+#tax-app .tax-select { display: flex; flex-direction: column; gap: 4px; width: 100%; font-size: 0.875rem; font-weight: 500; }
+@media (max-width: 860px) { #tax-app .tax-split { grid-template-columns: 1fr; } }
+#tax-app .tax-select select { height: 36px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: #141414; padding: 0 10px; }
+html[data-theme="dark"] #tax-app .tax-select select { background: #141414; color: #f4f4f5; border-color: #3f3f46; }
 #modules-app .module-editor-form { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #modules-app .module-editor-form > div { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #modules-app .module-editor-form h1 { margin: 0 0 24px; }
 #modules-app label > span,
 #zones-app label > span,
 #settings-app label > span,
-#third-party-app label > span { color: #d92d20; }
+#third-party-app label > span,
+#tax-app label > span,
+#plans-app label > span { color: #d92d20; }
+#plans-app .package-options label > span { color: inherit; }
 #modules-app .module-form-section { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: 16px 40px; align-items: start; padding: 28px 0; }
 #modules-app .module-form-section:first-child { padding-top: 32px; }
 #modules-app .module-type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
@@ -89,7 +157,14 @@ html[data-theme="dark"] #third-party-slot .tp-copy p { color: #a1a1aa; }
 #third-party-app button, #third-party-app input, #third-party-app select, #third-party-app textarea,
 #modules-app button, #modules-app input, #modules-app select, #modules-app textarea,
 #zones-app button, #zones-app input, #zones-app select, #zones-app textarea,
-#settings-app .astryx-button, #third-party-app .astryx-button, #modules-app .astryx-button, #zones-app .astryx-button,
+#tax-app button, #tax-app input, #tax-app select, #tax-app textarea,
+#plans-app button, #plans-app input, #plans-app select, #plans-app textarea,
+#subscribers-app button, #subscribers-app input, #subscribers-app select, #subscribers-app textarea,
+#subscriber-list-app button, #subscriber-list-app input, #subscriber-list-app select, #subscriber-list-app textarea,
+#package-transactions-app button, #package-transactions-app input, #package-transactions-app select, #package-transactions-app textarea,
+#package-settings-app button, #package-settings-app input, #package-settings-app select, #package-settings-app textarea,
+#settings-app .astryx-button, #third-party-app .astryx-button, #modules-app .astryx-button, #zones-app .astryx-button, #tax-app .astryx-button, #plans-app .astryx-button, #subscribers-app .astryx-button, #subscriber-list-app .astryx-button, #package-transactions-app .astryx-button, #package-settings-app .astryx-button,
+dialog.astryx-dialog button, dialog.astryx-dialog .astryx-button,
 #zone-actions button, #zone-actions a, #zone-metrics button, #zone-metrics a,
 .astryx-side-nav button, .astryx-side-nav input, .astryx-side-nav select, .astryx-side-nav textarea { color: revert-layer; font: revert-layer; }
 .nav-always-dark, .nav-always-dark > div { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 100%; background: #1b1b1b !important; color-scheme: dark; color: #f4f4f5; }
@@ -308,6 +383,19 @@ html[data-theme="dark"] {
     --muted: #a1a1aa;
     color-scheme: dark;
 }
+html[data-theme="dark"] .module-dock {
+    --background: #242424;
+    --foreground: #f4f4f5;
+    --popover: #1c1c1c;
+    --popover-foreground: #f4f4f5;
+    --muted: #141414;
+    --muted-foreground: #a1a1aa;
+    --accent: #2a2a2a;
+    --accent-foreground: #f4f4f5;
+    --border: #3f3f46;
+    color: #f4f4f5;
+    color-scheme: dark;
+}
 html[data-theme="dark"] body,
 html[data-theme="dark"] .main { background: var(--bg); color: var(--text); }
 html[data-theme="dark"] .page-header,
@@ -347,14 +435,14 @@ html[data-theme="dark"] .btn { background: #111; color: #f4f4f5; border-color: #
     font-weight: var(--text-supporting-weight);
     line-height: var(--text-supporting-leading);
 }
-.card label, dialog label, .login-card label { display: block; margin: 12px 0 4px; font-size: var(--text-label-size, 0.875rem); font-weight: var(--text-label-weight, 500); line-height: var(--text-label-leading, 1.43); color: #303030; }
+.card label, dialog:not(.astryx-dialog) label, .login-card label { display: block; margin: 12px 0 4px; font-size: var(--text-label-size, 0.875rem); font-weight: var(--text-label-weight, 500); line-height: var(--text-label-leading, 1.43); color: #303030; }
 .card input[type="hidden"] { display: none; }
-.card input, .card select, dialog input, dialog select, dialog textarea, .login-card input, .card textarea {
+.card input, .card select, dialog:not(.astryx-dialog) input, dialog:not(.astryx-dialog) select, dialog:not(.astryx-dialog) textarea, .login-card input, .card textarea {
     width: 100%; height: 36px; border: 1px solid #c9cccf; border-radius: 10px; padding: 0 12px; background: #fff;
     font-size: 13px; color: #101010; outline: none; box-shadow: none;
 }
-.card textarea, dialog textarea { height: auto; min-height: 72px; padding: 8px 12px; }
-.card input:focus, .card select:focus, .card textarea:focus, dialog input:focus, dialog select:focus, .login-card input:focus {
+.card textarea, dialog:not(.astryx-dialog) textarea { height: auto; min-height: 72px; padding: 8px 12px; }
+.card input:focus, .card select:focus, .card textarea:focus, dialog:not(.astryx-dialog) input:focus, dialog:not(.astryx-dialog) select:focus, .login-card input:focus {
     border-color: #5083f0;
     box-shadow: 0 0 0 3px rgba(80, 131, 240, 0.28);
 }
@@ -559,12 +647,12 @@ input.iti__search-input:focus {
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; }
 .pick-list { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-dialog {
+dialog:not(.astryx-dialog) {
     position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
     margin: 0; height: fit-content; max-height: calc(100vh - 32px); overflow: auto;
     border: 1px solid var(--border); border-radius: 12px; padding: 16px; width: min(440px, 100%);
 }
-dialog::backdrop { background: rgba(0,0,0,.45); }
+dialog:not(.astryx-dialog)::backdrop { background: rgba(0,0,0,.45); }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .dialog-head h2 { margin: 0; }
 .dialog-head form { margin: 0; }
@@ -815,7 +903,7 @@ dialog .zone-picks { margin-top: 12px; }
     .nav-link.is-active:hover { transform: none; background: #fff; }
     .metric:hover { background: #fafafa; }
     .pager a:hover { background: #f7f7f7; }
-    dialog[open] { animation: rise .2s ease; }
+    dialog[open]:not(.astryx-dialog) { animation: rise .2s ease; }
 }
 
 @keyframes page-in {

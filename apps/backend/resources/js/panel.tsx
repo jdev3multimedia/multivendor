@@ -3,15 +3,19 @@ import { SettingsApp, type SettingsPayload } from './settings-app'
 import { ThirdPartyShell, type ThirdPartyNav } from './third-party-shell'
 import { ModulesApp, type ModulesPayload } from './modules-app'
 import { ZonesApp, type ZonesPayload } from './zones-app'
-import { AdminShell } from './panel-shell'
+import { TaxApp } from './tax-app'
+import { PlansApp, type PlansPayload } from './plans-app'
+import { SubscribersApp, type SubscribersPayload } from './subscribers-app'
+import { SubscriberListApp, type SubscriberListPayload } from './subscriber-list-app'
+import { PackageTransactionsApp, type TransactionsPayload } from './package-transactions-app'
+import { PackageSettingsApp, type PackageSettingsPayload } from './package-settings-app'
+import { AdminShell, useThemeMode } from './panel-shell'
 import { ZoneActions, ZoneMetrics } from './zone-chrome'
 import { initProfilePhone, initProfilePhoto, initProfileSave } from './profile-phone'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { Icon } from '@astryxdesign/core'
+import { Icon, registerIcons } from '@astryxdesign/core/Icon'
 import type { IconName } from '@astryxdesign/core/Icon'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Car, Cross, Gift, Moon, Settings, ShoppingBag, Store, Sun, Utensils, type LucideIcon } from 'lucide-react'
 
 type NavItem = { key: string; title: string; href: string; active: boolean }
 type NavGroup = { label: string; items: NavItem[]; section?: string }
@@ -24,7 +28,29 @@ type PanelNav = {
     user: { name: string; email: string; marketplace: string; avatar: string | null }
     logoutUrl: string
     csrf: string
-    module?: { selected: string | null; context?: 'platform' | 'dispatch' | 'module'; url: string; createUrl: string | null; choices: { id: number; key: string; name: string; selected: boolean }[] } | null
+    module?: { selected: string | null; context?: 'platform' | 'dispatch' | 'module'; url: string; createUrl: string | null; createHref: string | null; choices: { id: number; key: string; name: string; type?: string; icon?: string | null; selected: boolean }[] } | null
+}
+
+const moduleIconProps = { size: '1em', 'aria-hidden': true as const }
+
+registerIcons({
+    shoppingBag: <ShoppingBag {...moduleIconProps} />,
+    cross: <Cross {...moduleIconProps} />,
+    store: <Store {...moduleIconProps} />,
+    utensils: <Utensils {...moduleIconProps} />,
+    gift: <Gift {...moduleIconProps} />,
+    car: <Car {...moduleIconProps} />,
+})
+
+const MODULE_TYPE_ICON: Record<string, IconName> = {
+    grocery: 'shoppingBag' as IconName,
+    pharmacy: 'cross' as IconName,
+    shop: 'store' as IconName,
+    food: 'utensils' as IconName,
+    parcel: 'gift' as IconName,
+    rental: 'car' as IconName,
+    ecommerce: 'store' as IconName,
+    supermarket: 'store' as IconName,
 }
 
 
@@ -53,6 +79,36 @@ function ContentSlot() {
             const thirdPartyNav = frame.querySelector('#third-party-nav')
             if (thirdPartyHost instanceof HTMLElement && thirdPartyNav?.textContent) {
                 createRoot(thirdPartyHost).render(<ThirdPartyShell nav={JSON.parse(thirdPartyNav.textContent) as ThirdPartyNav} />)
+            }
+            const taxHost = frame.querySelector('#tax-app')
+            const taxPayload = frame.querySelector('#tax-payload')
+            if (taxHost instanceof HTMLElement && taxPayload?.textContent) {
+                createRoot(taxHost).render(<TaxApp data={JSON.parse(taxPayload.textContent)} />)
+            }
+            const transactionsHost = frame.querySelector('#package-transactions-app')
+            const transactionsPayload = frame.querySelector('#package-transactions-payload')
+            if (transactionsHost instanceof HTMLElement && transactionsPayload?.textContent) {
+                createRoot(transactionsHost).render(<PackageTransactionsApp data={JSON.parse(transactionsPayload.textContent) as TransactionsPayload} />)
+            }
+            const packageSettingsHost = frame.querySelector('#package-settings-app')
+            const packageSettingsPayload = frame.querySelector('#package-settings-payload')
+            if (packageSettingsHost instanceof HTMLElement && packageSettingsPayload?.textContent) {
+                createRoot(packageSettingsHost).render(<PackageSettingsApp data={JSON.parse(packageSettingsPayload.textContent) as PackageSettingsPayload} />)
+            }
+            const subscriberListHost = frame.querySelector('#subscriber-list-app')
+            const subscriberListPayload = frame.querySelector('#subscriber-list-payload')
+            if (subscriberListHost instanceof HTMLElement && subscriberListPayload?.textContent) {
+                createRoot(subscriberListHost).render(<SubscriberListApp data={JSON.parse(subscriberListPayload.textContent) as SubscriberListPayload} />)
+            }
+            const subscribersHost = frame.querySelector('#subscribers-app')
+            const subscribersPayload = frame.querySelector('#subscribers-payload')
+            if (subscribersHost instanceof HTMLElement && subscribersPayload?.textContent) {
+                createRoot(subscribersHost).render(<SubscribersApp data={JSON.parse(subscribersPayload.textContent) as SubscribersPayload} />)
+            }
+            const plansHost = frame.querySelector('#plans-app')
+            const plansPayload = frame.querySelector('#plans-payload')
+            if (plansHost instanceof HTMLElement && plansPayload?.textContent) {
+                createRoot(plansHost).render(<PlansApp data={JSON.parse(plansPayload.textContent) as PlansPayload} />)
             }
             const zonesHost = frame.querySelector('#zones-app')
             const zonesPayload = frame.querySelector('#zones-payload')
@@ -107,14 +163,21 @@ function ContentSlot() {
     )
 }
 
-const MODULE_COPY: Record<string, { icon: IconName; detail: string }> = {
-    ecommerce: { icon: 'check', detail: 'Manage products, orders, and stores' },
-    food: { icon: 'menu', detail: 'Manage restaurants, menus, and orders' },
-    grocery: { icon: 'copy', detail: 'Manage groceries, inventory, and orders' },
+const MODULE_COPY: Record<string, { detail: string }> = {
+    ecommerce: { detail: 'Manage products, orders, and stores' },
+    food: { detail: 'Manage restaurants, menus, and orders' },
+    grocery: { detail: 'Manage groceries, inventory, and orders' },
+    pharmacy: { detail: 'Manage healthcare and medicines' },
+    supermarket: { detail: 'Manage groceries, inventory, and orders' },
+}
+
+function moduleIcon(choice: { key: string; type?: string }): IconName {
+    return MODULE_TYPE_ICON[choice.type ?? ''] ?? MODULE_TYPE_ICON[choice.key] ?? ('viewColumns' as IconName)
 }
 
 function SwitchRow({
     icon,
+    iconUrl,
     title,
     detail,
     selected,
@@ -123,7 +186,8 @@ function SwitchRow({
     context,
     csrf,
 }: {
-    icon: IconName
+    icon: IconName | LucideIcon
+    iconUrl?: string | null
     title: string
     detail: string
     selected: boolean
@@ -139,10 +203,10 @@ function SwitchRow({
             {context ? <input type="hidden" name="panel_context" value={context} /> : null}
             <button
                 type="submit"
-                className={`flex w-full cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${selected ? 'border-foreground bg-muted hover:bg-neutral-200' : 'border-border bg-background hover:border-neutral-400 hover:bg-accent'}`}
+                className={`flex w-full cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${selected ? 'border-foreground bg-muted hover:bg-accent' : 'border-border bg-background hover:bg-accent'}`}
             >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-background text-foreground">
-                    <Icon icon={icon} />
+                <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-background text-foreground">
+                    {iconUrl ? <img src={iconUrl} alt="" className="size-9 object-cover" /> : <Icon icon={icon} />}
                 </span>
                 <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium">{title}</span>
@@ -186,9 +250,24 @@ function sidebarEdge() {
     return Math.round(box.getBoundingClientRect().right)
 }
 
+function ThemeToggle() {
+    const { mode, toggle } = useThemeMode()
+    const dark = mode === 'dark'
+    return (
+        <button
+            type="button"
+            aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-pressed={dark}
+            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border bg-background text-foreground transition-colors hover:bg-accent"
+            onClick={toggle}
+        >
+            <Icon icon={dark ? Sun : Moon} />
+        </button>
+    )
+}
+
 function ModuleDock({ nav }: { nav: PanelNav }) {
     const [open, setOpen] = useState(false)
-    const [adding, setAdding] = useState(false)
     const [place, setPlace] = useState<DockPlace>(loadDock)
     const [edge, setEdge] = useState(0)
     const dock = useRef<HTMLDivElement>(null)
@@ -264,7 +343,7 @@ function ModuleDock({ nav }: { nav: PanelNav }) {
     }
     const inDispatch = nav.module.context === 'dispatch'
     const selectedChoice = nav.module.choices.find((choice) => choice.selected)
-    const selectedIcon: IconName = inDispatch ? 'chevronRight' : selectedChoice ? (MODULE_COPY[selectedChoice.key]?.icon ?? 'viewColumns') : 'wrench'
+    const selectedIcon: IconName | LucideIcon = inDispatch ? 'chevronRight' : selectedChoice ? moduleIcon(selectedChoice) : Settings
     const selectedLabel = inDispatch ? 'Dispatch' : nav.module.selected ?? 'Platform'
 
     const onLeft = place.side === 'left'
@@ -286,8 +365,8 @@ function ModuleDock({ nav }: { nav: PanelNav }) {
             ) : null}
             <div className={`relative z-40 flex items-center overflow-hidden bg-neutral-950 shadow-md transition-opacity duration-300 ease-out hover:opacity-100 ${onLeft ? 'rounded-r-xl' : 'rounded-l-xl'} ${open ? 'opacity-100' : 'opacity-45'}`} style={{ color: '#fff' }}>
                 <button type="button" className="flex cursor-pointer items-center" style={{ color: '#fff', cursor: 'pointer' }} onClick={() => setOpen((value) => !value)} aria-label={selectedLabel}>
-                    <span className="flex size-10 shrink-0 items-center justify-center">
-                        <Icon icon={selectedIcon} />
+                    <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden">
+                        {selectedChoice?.icon && !inDispatch ? <img src={selectedChoice.icon} alt="" className="size-6 rounded object-cover" /> : <Icon icon={selectedIcon} />}
                     </span>
                     <span className={`overflow-hidden text-xs font-medium whitespace-nowrap transition-all duration-300 ease-out ${open ? 'max-w-28 pr-1 opacity-100' : 'max-w-0 opacity-0 group-hover:max-w-28 group-hover:pr-1 group-hover:opacity-100'}`} style={{ color: '#fff' }}>
                         {selectedLabel}
@@ -304,7 +383,7 @@ function ModuleDock({ nav }: { nav: PanelNav }) {
                 </span>
             </div>
             {open ? (
-                <div className={`absolute z-40 w-80 rounded-2xl border bg-popover p-3 text-popover-foreground shadow-xl ${onLeft ? 'left-full ml-3' : 'right-full mr-3'} ${openUp ? 'bottom-0' : 'top-0'}`}>
+                <div className={`module-dock absolute z-40 w-80 rounded-2xl border bg-popover p-3 text-popover-foreground shadow-xl ${onLeft ? 'left-full ml-3' : 'right-full mr-3'} ${openUp ? 'bottom-0' : 'top-0'}`}>
                     <div className="flex items-start gap-3 px-1">
                         <span className="flex size-9 items-center justify-center rounded-lg bg-muted text-foreground">
                             <Icon icon="info" />
@@ -320,7 +399,7 @@ function ModuleDock({ nav }: { nav: PanelNav }) {
                     <div className="mt-3 flex max-h-80 flex-col gap-2 overflow-auto">
                         <div className="flex flex-col gap-2 rounded-xl bg-muted p-2">
                         <SwitchRow
-                            icon="wrench"
+                            icon={Settings}
                             title="Platform settings"
                             detail="Manage global platform configuration"
                             selected={!inDispatch && !nav.module.selected}
@@ -337,11 +416,12 @@ function ModuleDock({ nav }: { nav: PanelNav }) {
                             csrf={nav.csrf}
                         />
                         {nav.module.choices.map((choice) => {
-                            const copy = MODULE_COPY[choice.key] ?? { icon: 'viewColumns' as const, detail: 'Open this module' }
+                            const copy = MODULE_COPY[choice.key] ?? { detail: 'Open this module' }
                             return (
                                 <SwitchRow
                                     key={choice.id}
-                                    icon={copy.icon}
+                                    icon={moduleIcon(choice)}
+                                    iconUrl={choice.icon}
                                     title={choice.name}
                                     detail={copy.detail}
                                     selected={choice.selected}
@@ -352,37 +432,21 @@ function ModuleDock({ nav }: { nav: PanelNav }) {
                             )
                         })}
                         </div>
-                        {nav.module.createUrl ? (
-                            <button
-                                type="button"
-                                className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed text-sm font-medium transition-colors hover:border-foreground hover:bg-accent"
-                                onClick={() => setAdding(true)}
-                            >
-                                <Icon icon="upload" />
-                                Add module
-                            </button>
-                        ) : null}
+                        <div className="flex items-center gap-2">
+                            {nav.module.createHref ? (
+                                <a
+                                    href={nav.module.createHref}
+                                    className="flex h-11 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed text-sm font-medium transition-colors hover:border-foreground hover:bg-accent"
+                                >
+                                    <Icon icon="upload" />
+                                    Add module
+                                </a>
+                            ) : <span className="flex-1" />}
+                            <ThemeToggle />
+                        </div>
                     </div>
                 </div>
             ) : null}
-            <Dialog open={adding} onOpenChange={setAdding}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogTitle>Add module</DialogTitle>
-                    <DialogDescription>Create a business module. You can switch to it after it is saved.</DialogDescription>
-                    {nav.module.createUrl ? (
-                        <form method="post" action={nav.module.createUrl} className="flex flex-col gap-3">
-                            <input type="hidden" name="_token" value={nav.csrf} />
-                            <label className="text-sm font-medium" htmlFor="module-name">Name
-                                <Input id="module-name" name="name" required placeholder="Bakery" className="mt-1" autoFocus />
-                            </label>
-                            <div className="flex justify-end gap-2">
-                                <Button type="button" variant="outline" onClick={() => setAdding(false)}>Cancel</Button>
-                                <Button type="submit">Add module</Button>
-                            </div>
-                        </form>
-                    ) : null}
-                </DialogContent>
-            </Dialog>
         </div>
     )
 }

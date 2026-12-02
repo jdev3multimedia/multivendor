@@ -30,7 +30,7 @@
             if (! isset($tabs[$tab])) {
                 $tab = 'sms';
             }
-            $saved = session('third_party.'.$tab, []);
+            $saved = \App\Domain\Settings\ThirdPartyConfig::get($tab);
             $value = fn (string $key, string $default = '') => old($key, $saved[$key] ?? $default);
             $services = [
                 'twilio' => ['Twilio', [

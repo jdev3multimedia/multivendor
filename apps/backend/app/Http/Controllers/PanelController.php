@@ -33,7 +33,9 @@ use App\Domain\Products\Models\Product;
 use App\Domain\Products\Models\ProductAddon;
 use App\Domain\Products\Models\ProductVariation;
 use App\Domain\Refunds\Models\Refund;
+use App\Domain\Audit\AuditLog;
 use App\Domain\Settings\Models\Setting;
+use App\Domain\Settings\ThirdPartyConfig;
 use App\Domain\Customers\Models\Address;
 use App\Domain\Payments\Models\Withdrawal;
 use App\Domain\Tenants\Models\Tenant;
@@ -187,7 +189,7 @@ class PanelController extends Controller
             $data['configTab'] = $config['tab'];
             $data['configIntro'] = $config['intro'];
             $data['configFields'] = $config['fields'];
-            $data['configSaved'] = $request->session()->get('third_party.'.$config['tab'], []);
+            $data['configSaved'] = ThirdPartyConfig::get($config['tab']);
 
             return view('panels.pages.config', $data);
         }
@@ -299,7 +301,7 @@ class PanelController extends Controller
             'admin.zones' => 'panels.pages.zones',
             'admin.categories' => 'panels.pages.categories',
             'admin.create-taxes' => 'panels.pages.create-taxes',
-            'admin.setup-taxes' => 'panels.pages.setup-taxes',
+            'admin.setup-taxes' => 'panels.pages.create-taxes',
             'admin.products' => 'panels.pages.products',
             'admin.approvals' => 'panels.pages.approvals',
             'admin.branches' => 'panels.pages.branches',
@@ -316,7 +318,9 @@ class PanelController extends Controller
             'admin.coupons' => 'panels.pages.coupons',
             'admin.support' => 'panels.pages.support',
             'admin.plans' => 'panels.pages.plans',
+            'admin.package-overview' => 'panels.pages.package-overview',
             'admin.subscribers' => 'panels.pages.subscribers',
+            'admin.package-transactions' => 'panels.pages.package-transactions',
             'admin.billing' => 'panels.pages.billing',
             'admin.dispatch' => 'panels.pages.dispatch',
             'admin.riders' => 'panels.pages.dispatch',
@@ -460,7 +464,7 @@ class PanelController extends Controller
             $data['businessSettings'] = $tenant && $section !== 'business'
                 ? Setting::tenantValue($tenant->id, 'business.'.$section)
                 : [];
-            $data['mapKey'] = $request->session()->get('third_party.map.map_key');
+            $data['mapKey'] = ThirdPartyConfig::get('map')['map_key'] ?? null;
             $data['settingModules'] = BusinessModule::query()->orderBy('name')->get();
             $data['enabled'] = $tenant
                 ? TenantModule::query()->where('tenant_id', $tenant->id)->pluck('enabled', 'business_module_id')
@@ -568,7 +572,7 @@ class PanelController extends Controller
                 }
                 $data['zoneForm'] = $zoneQuery->findOrFail($edit);
             }
-            $data['mapKey'] = $request->session()->get('third_party.map.map_key');
+            $data['mapKey'] = ThirdPartyConfig::get('map')['map_key'] ?? null;
         }
 
         if (in_array($page, ['categories', 'products', 'approvals'], true) && $tenant) {
@@ -712,9 +716,10 @@ class PanelController extends Controller
             $data['plans'] = $this->paginateList(SubscriptionPlan::query()->withCount('subscriptions')->orderBy('name'), $request, ['name']);
             $data['rows'] = $data['plans'];
             $data['packageCards'] = SubscriptionPlan::query()->withCount('subscriptions')->orderBy('name')->get();
+            $data['planCurrency'] = $tenant?->currency_code ?: 'INR';
             $data['subscription'] = $tenant ? TenantSubscription::query()->where('tenant_id', $tenant->id)->latest('id')->first() : null;
         }
-        if ($page === 'subscribers') {
+        if (in_array($page, ['package-overview', 'subscribers', 'package-transactions'], true)) {
             $settings = SubscriptionSetting::current();
             $subscriptions = TenantSubscription::query()->with(['plan', 'tenant']);
             $data['subscriberStats'] = [
@@ -739,14 +744,18 @@ class PanelController extends Controller
             ];
             $listed = TenantSubscription::query()->with(['plan', 'tenant'])->latest('id');
             $search = trim((string) $request->query('q', ''));
-            if ($search !== '') {
+            if (! in_array($page, ['subscribers', 'package-transactions'], true) && $search !== '') {
                 $listed->where(function ($query) use ($search) {
                     $query->whereHas('tenant', fn ($tenant) => $tenant->where('name', 'like', '%'.$search.'%'))
                         ->orWhereHas('plan', fn ($plan) => $plan->where('name', 'like', '%'.$search.'%'));
                 });
             }
-            $data['subscribers'] = $listed->paginate(10)->withQueryString();
+            $data['subscribers'] = in_array($page, ['subscribers', 'package-transactions'], true)
+                ? (clone $listed)->get()
+                : $listed->paginate(10)->withQueryString();
             $data['rows'] = $data['subscribers'];
+            $data['subscriberWarningDays'] = $settings->warning_days;
+            $data['overviewPlans'] = SubscriptionPlan::query()->orderBy('name')->get();
         }
         if ($page === 'billing') {
             $data['subscriptionSettings'] = SubscriptionSetting::current();
@@ -767,16 +776,13 @@ class PanelController extends Controller
             );
             $data['rows'] = $data['entries'];
         }
-        if ($page === 'create-taxes') {
-            $data['rows'] = TaxTemplate::query()->with('components')->orderBy('name')->paginate(10)->withQueryString();
-        }
-
-        if ($page === 'setup-taxes') {
+        if (in_array($page, ['create-taxes', 'setup-taxes'], true)) {
             $setupTenant = $tenant ?? Tenant::defaultForAdmin();
-            $data['taxChoices'] = TaxTemplate::query()->where('is_active', true)->orderBy('name')->get();
+            $data['rows'] = TaxTemplate::query()->orderBy('name')->get();
             $data['taxSetup'] = $setupTenant
                 ? TaxSetup::query()->firstOrNew(['tenant_id' => $setupTenant->id])
-                : new TaxSetup(['price_mode' => 'exclusive']);
+                : new TaxSetup(['price_mode' => 'exclusive', 'apply_using' => 'category']);
+            $data['taxCurrency'] = $setupTenant?->currency_code ?: 'INR';
         }
 
         if ($page === 'language-setup') {
@@ -1002,9 +1008,8 @@ class PanelController extends Controller
             $tab = 'sms';
         }
 
-        $payload = $request->except(['_token', 'tab', 'return']);
-        $current = $request->session()->get('third_party.'.$tab, []);
-        $request->session()->put('third_party.'.$tab, array_merge($current, $payload));
+        ThirdPartyConfig::put($tab, $request->except(['_token', 'tab', 'return']));
+        AuditLog::record($request, 'third_party.updated', 'setting');
 
         $return = $request->string('return')->toString();
         $redirect = $return !== '' && PanelCatalog::find('admin', $return)

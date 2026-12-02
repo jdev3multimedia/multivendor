@@ -4,13 +4,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title ?? 'Vendora' }} · Vendora</title>
+    <script>
+        try {
+            var vendoraMode = localStorage.getItem('vendora.color-mode')
+            if (vendoraMode === 'dark' || vendoraMode === 'light') document.documentElement.setAttribute('data-theme', vendoraMode)
+        } catch (error) {}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('brand/favicon-mark.png') }}?v=2">
     <link rel="apple-touch-icon" href="{{ asset('brand/apple-touch-mark.png') }}?v=2">
     <link rel="manifest" href="{{ asset('brand/site.webmanifest') }}">
-    <link rel="stylesheet" href="{{ asset('admin.css') }}?v=183">
+    <link rel="stylesheet" href="{{ asset('admin.css') }}?v=205">
     @vite(['resources/css/app.css', 'resources/js/panel.tsx'])
     <script>
         window.vendoraMapIsDark = function () {
@@ -160,7 +166,13 @@
                 ['', 'Zones', [['zones', 'Zones']]],
                 ['', 'Modules', [['modules', 'Modules']]],
                 ['', 'System tax', [['create-taxes', 'Create taxes'], ['setup-taxes', 'Setup taxes']]],
-                ['', 'Subscription management', [['subscribers', 'Subscribers'], ['plans', 'Packages'], ['billing', 'Billing']]],
+                ['', 'Packages', [
+                    ['package-overview', 'Overview'],
+                    ['plans', 'List'],
+                    ['subscribers', 'Subscribers'],
+                    ['package-transactions', 'Transactions'],
+                    ['billing', 'Settings'],
+                ]],
                 ['', 'Pages', [
                     ['social-media', 'Social'],
                     ['admin-landing', 'Admin'],
@@ -232,6 +244,8 @@
                     'id' => $moduleOption->id,
                     'key' => $moduleOption->key,
                     'name' => $moduleOption->name,
+                    'type' => $moduleOption->type,
+                    'icon' => $moduleOption->icon_path ? asset('storage/'.$moduleOption->icon_path) : null,
                     'selected' => $selectedModule && $selectedModule->id === $moduleOption->id,
                 ];
             }
@@ -285,6 +299,7 @@
                 'context' => $inDispatch ? 'dispatch' : ($selectedModule ? 'module' : 'platform'),
                 'url' => route('admin.module'),
                 'createUrl' => auth()->user()->is_platform_admin ? route('admin.business-modules.store') : null,
+                'createHref' => auth()->user()->is_platform_admin ? route('admin.page', ['page' => 'modules', 'edit' => 'new']) : null,
                 'choices' => $moduleChoices,
             ] : null,
         ];

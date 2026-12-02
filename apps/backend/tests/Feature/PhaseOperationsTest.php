@@ -9,6 +9,7 @@ use App\Domain\Orders\Models\OrderEvent;
 use App\Domain\Categories\Models\Category;
 use App\Domain\Products\Models\Product;
 use App\Domain\Settings\Models\Setting;
+use App\Domain\Settings\ThirdPartyConfig;
 use App\Domain\Tax\Models\TaxRate;
 use App\Domain\Tax\Models\TaxTemplate;
 use App\Domain\Tenants\Models\Tenant;
@@ -343,7 +344,7 @@ class PhaseOperationsTest extends TestCase
 
         $this->actingAs($admin)->get('/admin/create-taxes')
             ->assertOk()
-            ->assertSee('Create tax')
+            ->assertSee('Add category')
             ->assertSee('No taxes yet')
             ->assertDontSee('Nothing here yet');
 
@@ -374,9 +375,12 @@ class PhaseOperationsTest extends TestCase
             'rate_percent' => '9',
         ])->assertSessionHasErrors('regime');
 
+        BusinessModule::query()->create(['key' => 'grocery', 'name' => 'Grocery', 'compliance_blocked' => false]);
+
         $this->actingAs($admin)->get('/admin/setup-taxes')
             ->assertOk()
-            ->assertSee('Allow tax calculation for vendors')
+            ->assertSee('Setup Tax Calculation')
+            ->assertSee('Grocery')
             ->assertSee('GST National (12.5%)');
 
         $member = User::factory()->create(['is_platform_admin' => false]);
@@ -522,8 +526,8 @@ class PhaseOperationsTest extends TestCase
 
         $this->actingAs($admin)->get('/admin/billing')
             ->assertOk()
-            ->assertSee('Offer free trial')
-            ->assertSee('value="45"', false);
+            ->assertSee('Enable free trial')
+            ->assertSee('"trialDays":45', false);
     }
 
     public function test_config_pages_save_and_empty_pages_share_one_state(): void
@@ -545,6 +549,10 @@ class PhaseOperationsTest extends TestCase
         ])->assertRedirect('/admin/email-templates');
 
         $this->actingAs($admin)->get('/admin/email-templates')->assertSee('Vendora Mail');
+        $stored = Setting::query()->where('scope_type', 'platform')->where('key', 'third_party.email')->first();
+        $this->assertNotNull($stored);
+        $this->assertStringNotContainsString('Vendora Mail', json_encode($stored->value));
+        $this->assertSame('Vendora Mail', ThirdPartyConfig::get('email')['from_name']);
         $this->actingAs($admin)->get('/admin/gallery')->assertOk()->assertSee('Nothing here yet');
         $this->actingAs($admin)->get('/admin/clean-database')->assertOk()->assertSee('does not delete records');
         $this->actingAs($admin)->get('/admin/settings')->assertOk()->assertSee('Save information')->assertSee('Basic information');

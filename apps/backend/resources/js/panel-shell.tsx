@@ -32,6 +32,7 @@ import {
     Image,
     LayoutDashboard,
     LayoutGrid,
+    List,
     LogIn,
     Mail,
     Map,
@@ -75,8 +76,11 @@ const GLYPHS: Record<string, LucideIcon> = {
     modules: LayoutGrid,
     'create-taxes': CreditCard,
     'setup-taxes': CreditCard,
-    subscribers: CreditCard,
-    plans: CreditCard,
+    Packages: CreditCard,
+    subscribers: Users,
+    plans: List,
+    'package-transactions': Wallet,
+    billing: Settings,
     gallery: Image,
     'login-setup': LogIn,
     'app-settings': Smartphone,
@@ -139,7 +143,7 @@ const GROUP_HOME: Record<string, string> = {
     Zones: 'zones',
     Modules: 'modules',
     'System tax': 'create-taxes',
-    'Subscription management': 'subscribers',
+    Packages: 'package-overview',
     Pages: 'social-media',
     Gallery: 'gallery',
     '3rd Party Config': 'third-party',
@@ -168,7 +172,12 @@ export function readThemeMode(): 'light' | 'dark' {
 export function useThemeMode() {
     const [mode, setMode] = useState<'light' | 'dark'>(readThemeMode)
     useEffect(() => {
-        const sync = () => setMode(readThemeMode())
+        const sync = () => {
+            const next = readThemeMode()
+            document.documentElement.setAttribute('data-theme', next)
+            setMode(next)
+        }
+        sync()
         window.addEventListener('vendora-theme', sync)
         window.addEventListener('storage', sync)
         return () => {
@@ -179,14 +188,15 @@ export function useThemeMode() {
     const toggle = () => {
         const next = readThemeMode() === 'light' ? 'dark' : 'light'
         localStorage.setItem(THEME_KEY, next)
-        window.location.reload()
+        document.documentElement.setAttribute('data-theme', next)
+        window.dispatchEvent(new Event('vendora-theme'))
     }
     return { mode, toggle }
 }
 
 
 function visibleChildren(group: NavGroup) {
-    return group.items.filter((item) => !(group.label === 'Product' && item.key === 'products') && !(group.label === 'Subscription management' && item.key === 'subscribers') && !(group.label === '3rd Party Config' && item.key === 'third-party') && !(group.label === 'Operations' && item.key === 'parent-orders') && !(group.label === 'Customers' && item.key === 'crm') && !(group.label === 'Finance' && item.key === 'ledger') && !(group.label === 'Growth' && item.key === 'campaigns'))
+    return group.items.filter((item) => !(group.label === 'Product' && item.key === 'products') && !(group.label === 'Packages' && item.key === 'package-overview') && !(group.label === '3rd Party Config' && item.key === 'third-party') && !(group.label === 'Operations' && item.key === 'parent-orders') && !(group.label === 'Customers' && item.key === 'crm') && !(group.label === 'Finance' && item.key === 'ledger') && !(group.label === 'Growth' && item.key === 'campaigns'))
 }
 
 function GroupItems({ group }: { group: NavGroup }) {
